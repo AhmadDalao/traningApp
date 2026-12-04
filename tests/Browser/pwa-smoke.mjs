@@ -135,17 +135,24 @@ try {
     }
     await p.goto(base + "/notifications");
     await p.getByRole("switch", { name: /Workout reminders/ }).check();
-    await p.getByLabel("Remind me before my workout").selectOption("30");
+    const reminder = engine === "webkit" ? "60" : "30";
+    await p.getByLabel("Remind me before my workout").selectOption(reminder);
     await p.getByRole("switch", { name: /Coach updates/ }).check();
+    const saved = p.waitForResponse(
+        (response) =>
+            new URL(response.url()).pathname === "/profile" &&
+            response.request().method() === "PUT",
+    );
     await p
         .getByRole("button", { name: "Save changes", exact: true })
         .filter({ visible: true })
         .click();
-    await p.getByText("Profile updated.", { exact: true }).waitFor();
+    assert.equal((await saved).status(), 303);
+    await p.waitForURL("**/profile?section=notifications");
     await p.reload();
     assert.equal(
         await p.getByLabel("Remind me before my workout").inputValue(),
-        "30",
+        reminder,
     );
     pass("Account preferences persist without enabling delivery");
     const csrf = await context.request.put(
