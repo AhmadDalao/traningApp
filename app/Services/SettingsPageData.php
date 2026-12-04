@@ -24,6 +24,7 @@ class SettingsPageData
         $devices = app(PushDevices::class);
         $push = app(PushTransport::class);
         $response = Inertia::render($component, [
+            'nutritionScanConfigured' => filled($request->user()->getRawOriginal('nutrition_openai_key')),
             'profile' => $request->user()->profile,
             'coachProfile' => $request->user()->isCoach() ? $request->user()->coachProfile : null,
             'options' => UserProfile::options(),

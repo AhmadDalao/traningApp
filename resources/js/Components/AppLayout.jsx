@@ -12,6 +12,7 @@ import {
     CheckCircle2,
     History,
     TrendingUp,
+    Utensils,
     UserRound,
     ChevronDown,
     Users,
@@ -120,6 +121,12 @@ export default function AppLayout({ children }) {
                   label: "Progress",
                   icon: TrendingUp,
                   active: url.startsWith("/progress"),
+              },
+              {
+                  href: "/nutrition",
+                  label: "Nutrition",
+                  icon: Utensils,
+                  active: url.startsWith("/nutrition"),
               },
               {
                   href: "/my-coaching",

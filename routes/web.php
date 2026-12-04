@@ -12,6 +12,8 @@ use App\Http\Controllers\CoachSubscriptionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExerciseProgressController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NutritionController;
+use App\Http\Controllers\NutritionScanController;
 use App\Http\Controllers\PlanScheduleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgramController;
@@ -66,6 +68,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/recommendations', [RecommendationController::class, 'store'])->name('recommendations.store');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/nutrition', [NutritionController::class, 'index'])->name('nutrition.index');
+    Route::post('/nutrition', [NutritionController::class, 'store']);
+    Route::put('/nutrition/{entry}', [NutritionController::class, 'update'])->whereNumber('entry');
+    Route::delete('/nutrition/{entry}', [NutritionController::class, 'destroy'])->whereNumber('entry');
+    Route::match(['put', 'delete'], '/settings/nutrition-key', [NutritionScanController::class, 'updateKey'])->middleware('throttle:10,1,nutrition-key:');
+    Route::post('/nutrition/scan', NutritionScanController::class)->middleware('throttle:6,1,nutrition-scan:');
+
     Route::redirect('/overview', '/dashboard');
     Route::get('/training-history', [TrainingHistoryController::class, 'index'])->name('training-history.index');
     Route::get('/training-history/{scheduleEntry}', [TrainingHistoryController::class, 'show'])->name('training-history.show');

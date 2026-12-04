@@ -74,6 +74,11 @@ class User extends Authenticatable
         return $this->hasOne(UserProfile::class);
     }
 
+    public function nutritionEntries()
+    {
+        return $this->hasMany(NutritionEntry::class);
+    }
+
     public function bodyWeightEntries()
     {
         return $this->hasMany(BodyWeightEntry::class);
@@ -98,6 +103,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'nutrition_openai_key',
     ];
 
     /**
@@ -110,6 +116,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'nutrition_openai_key' => 'encrypted',
         ];
     }
 }

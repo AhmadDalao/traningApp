@@ -14,6 +14,7 @@ import "../css/coach-workspace.css";
 import "../css/coach-refresh.css";
 import "../css/personal-dashboard.css";
 import "../css/workspace-theme.css";
+import "../css/nutrition.css";
 import { startPwa } from "./Features/Notifications/pwa";
 import { createInertiaApp } from "@inertiajs/react";
 import { createRoot } from "react-dom/client";

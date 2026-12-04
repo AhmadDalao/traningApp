@@ -13,6 +13,7 @@ import {
     Asterisk,
     TrendingUp,
     Scale,
+    Utensils,
 } from "lucide-react";
 import {
     PageHeader,
@@ -107,6 +108,9 @@ export default function Dashboard({
                 }
                 description="Your training, your progress, and the next step forward."
             >
+                <ButtonLink href="/nutrition?add=1" variant="secondary">
+                    <Utensils size={17} /> Add food
+                </ButtonLink>
                 <Button variant="secondary" onClick={() => setModal("plan")}>
                     <Plus size={17} />
                     Create plan

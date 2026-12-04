@@ -11,6 +11,7 @@ import {
     Flame,
     Heart,
     Layers,
+    KeyRound,
     Megaphone,
     PersonStanding,
     Settings as SettingsIcon,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button, Field } from "../Components/UI";
 import ProfileFields, { profileDefaults } from "./ProfileFields";
+import NutritionKeySettings from "./NutritionKeySettings";
 import Notifications from "./Notifications/DeviceSettings";
 
 import { pwaSnapshot, subscribePwa } from "./Notifications/pwa";
@@ -33,6 +35,7 @@ const baseSections = [
         "Goals, experience, equipment",
         Dumbbell,
     ],
+    ["nutrition", "Label scanning", "Manage your OpenAI API key", KeyRound],
     ["notifications", "Notifications", "Workout reminders and updates", Bell],
     [
         "devices",
@@ -65,6 +68,7 @@ export default function SettingsPage({
     profile,
     options,
     preferences,
+    nutritionScanConfigured,
     ...deviceProps
 }) {
     const { props, url } = usePage();
@@ -319,6 +323,7 @@ export default function SettingsPage({
                                   profile?.session_duration_minutes || "—",
                                   "Minutes per session",
                                   Layers,
+                                  KeyRound,
                               ],
                           ]
                     ).map(([count, label, Icon]) => (
@@ -783,6 +788,19 @@ export default function SettingsPage({
                             </Button>
                         </div>
                     </form>
+                    <section
+                        id="settings-nutrition"
+                        className="panel settings-section"
+                        data-section="nutrition"
+                    >
+                        {sectionTitle(
+                            "nutrition",
+                            "Read calories and macros from a photo of a food label.",
+                        )}
+                        <NutritionKeySettings
+                            configured={nutritionScanConfigured}
+                        />
+                    </section>
                     <section
                         id="settings-devices"
                         className="panel settings-section"
