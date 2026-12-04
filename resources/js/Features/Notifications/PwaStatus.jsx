@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from "react";
 import { usePage } from "@inertiajs/react";
-import { Button } from "../../Components/UI";
+import { Button, ButtonLink } from "../../Components/UI";
 import { activateUpdate, pwaSnapshot, subscribePwa } from "./pwa";
 
 export default function PwaStatus() {
-    const { online, waiting } = useSyncExternalStore(subscribePwa, pwaSnapshot);
+    const { online, waiting, installed } = useSyncExternalStore(
+        subscribePwa,
+        pwaSnapshot,
+    );
     const { url } = usePage();
+    const home = url === "/dashboard" || url === "/coach";
     const workout = /\/workout(?:\?|$)/.test(url);
     return (
         <>
@@ -17,6 +21,27 @@ export default function PwaStatus() {
                         sync. Keep this page open to retain anything you have
                         typed.
                     </p>
+                </div>
+            )}
+            {home && online && !installed && !waiting && (
+                <div className="pwa-notice pwa-install-notice">
+                    <div>
+                        <strong>Training Planner on your home screen</strong>
+                        <p>
+                            Install for quick access to your training and food
+                            diary.
+                        </p>
+                    </div>
+                    <ButtonLink
+                        href={
+                            url === "/coach"
+                                ? "/coach/settings?section=devices"
+                                : "/profile?section=devices"
+                        }
+                        variant="secondary"
+                    >
+                        Install app
+                    </ButtonLink>
                 </div>
             )}
             {waiting && (

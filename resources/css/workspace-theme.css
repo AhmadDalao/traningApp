@@ -209,3 +209,28 @@
         scroll-margin-bottom: 90px;
     }
 }
+
+@media (max-width: 760px) {
+    .reference-workspace .mobile-top {
+        height: calc(60px + env(safe-area-inset-top));
+        padding-top: env(safe-area-inset-top);
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
+    }
+    .reference-workspace .sidebar {
+        padding-top: calc(16px + env(safe-area-inset-top));
+        bottom: calc(70px + env(safe-area-inset-bottom));
+        padding-left: max(16px, env(safe-area-inset-left));
+    }
+    .reference-workspace .workspace main {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .reference-workspace.auth-page {
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .reference-workspace .app-footer {
+        margin-bottom: env(safe-area-inset-bottom);
+    }
+}

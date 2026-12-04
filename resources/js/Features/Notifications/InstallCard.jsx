@@ -1,22 +1,18 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Download, CheckCircle2, Dumbbell, Check } from "lucide-react";
 import { Button } from "../../Components/UI";
-import { pwaSnapshot, standalone, subscribePwa } from "./pwa";
+import { promptInstall, pwaSnapshot, subscribePwa } from "./pwa";
 
 export default function InstallCard({ compact = false }) {
-    const { installPrompt } = useSyncExternalStore(subscribePwa, pwaSnapshot);
-    const [installed, setInstalled] = useState(standalone);
+    const { installPrompt, installed, online } = useSyncExternalStore(
+        subscribePwa,
+        pwaSnapshot,
+    );
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
-    const [instructions, setInstructions] = useState(false);
     const ios =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    useEffect(() => {
-        const update = () => setInstalled(true);
-        window.addEventListener("appinstalled", update);
-        return () => window.removeEventListener("appinstalled", update);
-    }, []);
     return (
         <section
             className={`panel notification-panel ${compact ? "compact-install" : ""}`}
@@ -72,15 +68,13 @@ export default function InstallCard({ compact = false }) {
                 {!installed &&
                     (installPrompt ? (
                         <Button
-                            disabled={busy}
+                            disabled={busy || !online}
                             onClick={async () => {
                                 setBusy(true);
                                 try {
-                                    await installPrompt.prompt();
-                                    const result =
-                                        await installPrompt.userChoice;
+                                    const outcome = await promptInstall();
                                     setMessage(
-                                        result.outcome === "accepted"
+                                        outcome === "accepted"
                                             ? "Follow your browser’s installation instructions."
                                             : "You can install later from your browser’s menu.",
                                     );
@@ -99,26 +93,11 @@ export default function InstallCard({ compact = false }) {
                                 : "Install app"}
                         </Button>
                     ) : (
-                        <>
-                            {compact && (
-                                <Button
-                                    onClick={() =>
-                                        setInstructions(!instructions)
-                                    }
-                                >
-                                    <Download size={17} />
-                                    Install Training Planner
-                                </Button>
-                            )}
-                            <p
-                                className="notification-help"
-                                hidden={compact && !instructions}
-                            >
-                                {ios
-                                    ? "On iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen. Open the installed app to enable notifications."
-                                    : "Open your browser’s menu and choose Install app or Add to Home Screen, if available. You can always keep using Training Planner in your browser."}
-                            </p>
-                        </>
+                        <p className="notification-help">
+                            {ios
+                                ? "In Safari, tap Share → Add to Home Screen. If Open as Web App appears, leave it on, then tap Add."
+                                : "Open your browser menu and choose Install app or Add to Home Screen. On Safari for Mac, choose File → Add to Dock."}
+                        </p>
                     ))}
                 {message && <p role="status">{message}</p>}
             </div>

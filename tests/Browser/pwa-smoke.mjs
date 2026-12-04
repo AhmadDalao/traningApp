@@ -6,7 +6,8 @@ const pw = await import(process.env.PLAYWRIGHT_MODULE),
     output = process.env.QA_OUTPUT_DIR,
     accounts = JSON.parse(fs.readFileSync(process.env.QA_ACCOUNTS_FILE)),
     base = process.env.QA_BASE_URL || "http://localhost:8000";
-assert(accounts[2].email.startsWith("qa-v200-"));
+const account = accounts.find((row) => row.type === "trainee") ?? accounts[2];
+assert(account.email.startsWith("qa-v200-"));
 const b = await pw[engine].launch(),
     context = await b.newContext({
         viewport: { width: 390, height: 844 },
@@ -31,10 +32,53 @@ await p.addInitScript(() => {
 });
 try {
     await p.goto(base + "/login");
-    await p.getByLabel("Email address").fill(accounts[2].email);
-    await p.getByLabel("Password", { exact: true }).fill(accounts[2].password);
+    await p.getByLabel("Email address").fill(account.email);
+    await p.getByLabel("Password", { exact: true }).fill(account.password);
     await p.getByRole("button", { name: "Log in", exact: true }).click();
     await p.waitForURL((u) => u.pathname != "/login");
+    await p.goto(base + "/app");
+    await p.waitForURL("**/dashboard");
+    await p.getByRole("link", { name: "Install app", exact: true }).click();
+    await p
+        .getByRole("heading", { name: "App & devices", exact: true })
+        .waitFor();
+    await p.evaluate(() => {
+        window.__installPrompts = 0;
+        window.dispatchEvent(
+            Object.assign(new Event("beforeinstallprompt"), {
+                prompt: async () => {
+                    window.__installPrompts++;
+                },
+                userChoice: Promise.resolve({ outcome: "dismissed" }),
+            }),
+        );
+    });
+    await p
+        .getByRole("button", { name: "Install Training Planner", exact: true })
+        .click();
+    assert.equal(await p.evaluate(() => window.__installPrompts), 1);
+    await p
+        .getByText("You can install later from your browser’s menu.")
+        .waitFor();
+    assert.equal(
+        await p
+            .getByRole("button", {
+                name: "Install Training Planner",
+                exact: true,
+            })
+            .count(),
+        0,
+    );
+    await p.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+    await p
+        .getByRole("heading", {
+            name: "Training Planner is installed",
+            exact: true,
+        })
+        .waitFor();
+    pass(
+        "App launch, discoverable install action, single-use prompt and installed state",
+    );
     await p.goto(base + "/notifications");
     await p
         .getByRole("heading", { name: "Notifications", exact: true })
@@ -140,7 +184,13 @@ try {
     );
     const manifest = await context.request.get(base + "/manifest.webmanifest");
     assert.equal(manifest.status(), 200);
-    assert.equal((await manifest.json()).display, "standalone");
+    const appManifest = await manifest.json();
+    assert.equal(appManifest.display, "standalone");
+    assert.equal(appManifest.start_url, "/app");
+    assert.deepEqual(
+        appManifest.shortcuts.map(({ url }) => url),
+        ["/nutrition?add=1", "/calendar"],
+    );
     pass("Install manifest is available");
     const worker = await context.request.get(base + "/sw.js");
     assert.equal(worker.status(), 200);
@@ -174,6 +224,32 @@ try {
         .getByRole("heading", { name: "Notifications", exact: true })
         .waitFor();
     pass("Reconnection restores normal authenticated navigation");
+    await p.goto(base + "/nutrition?add=1");
+    const food = p.getByRole("dialog", { name: "Add food" });
+    const draftName = `QA offline draft ${engine} ${Date.now()}`;
+    await food.getByLabel("Food or meal name").fill(draftName);
+    await food.getByLabel("Calories (kcal)").fill("120");
+    await context.setOffline(true);
+    await food
+        .getByRole("status")
+        .getByText(/Keep this form open/)
+        .waitFor();
+    assert(
+        await food
+            .getByRole("button", { name: "Save food", exact: true })
+            .isDisabled(),
+    );
+    await context.setOffline(false);
+    await p.waitForFunction(() => navigator.onLine);
+    assert.equal(
+        await food.getByLabel("Food or meal name").inputValue(),
+        draftName,
+    );
+    await food.getByRole("button", { name: "Save food", exact: true }).click();
+    await food.waitFor({ state: "hidden" });
+    await p.getByText(draftName, { exact: true }).waitFor();
+    pass("Add Food keeps its draft and saves after reconnecting");
+
     const noStore = await context.request.get(base + "/notifications");
     assert(noStore.headers()["cache-control"].includes("no-store"));
     pass("Authenticated settings retain private no-store responses");

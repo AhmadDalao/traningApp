@@ -87,6 +87,10 @@
     justify-content: space-between;
     flex-wrap: wrap;
 }
+.pwa-install-notice {
+    background: #f0edff;
+    border-color: var(--border);
+}
 .pwa-notice p {
     margin: 5px 0 0;
     line-height: 1.5;
@@ -102,13 +106,5 @@
     .notification-actions {
         flex-direction: column;
         align-items: stretch;
-    }
-}
-@media (display-mode: standalone) {
-    .mobile-top {
-        padding-top: max(12px, env(safe-area-inset-top));
-    }
-    .app-footer {
-        padding-bottom: max(20px, env(safe-area-inset-bottom));
     }
 }

@@ -109,7 +109,12 @@ test("install caches public allowlist with omitted credentials and does not acti
     await sw.fire("install");
     assert.equal(sw.skipped(), 0);
     assert.equal(sw.calls.length, 2);
-    assert.ok(sw.calls.every(([, options]) => options.credentials === "omit"));
+    assert.ok(
+        sw.calls.every(
+            ([, options]) =>
+                options.credentials === "omit" && options.redirect === "error",
+        ),
+    );
     assert.deepEqual([...sw.stores.values()][0].size, 2);
     await sw.fire("message", { data: { type: "ACTIVATE_UPDATE" } });
     assert.equal(sw.skipped(), 1);
@@ -183,6 +188,7 @@ test("install refuses private HTML returned in place of a static script", async 
             }),
     );
     await assert.rejects(() => sw.fire("install"), /Static asset unavailable/);
+    assert.equal(sw.stores.size, 0);
     assert.equal(sw.skipped(), 0);
 });
 test("activation removes only old app caches", async () => {

@@ -2,12 +2,12 @@
     "id": "/",
     "name": "Training Planner",
     "short_name": "Training Planner",
-    "description": "Plan, train and track your workouts.",
-    "start_url": "/dashboard",
+    "description": "Plan workouts, track progress, and log meals.",
+    "start_url": "/app",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#f5f7fb",
-    "theme_color": "#152131",
+    "background_color": "#f6f5fc",
+    "theme_color": "#12182b",
     "icons": [
         {
             "src": "/pwa/icon-192.png",
@@ -26,6 +26,16 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Add food",
+            "url": "/nutrition?add=1"
+        },
+        {
+            "name": "Training calendar",
+            "url": "/calendar"
         }
     ]
 }

@@ -7,21 +7,36 @@ self.addEventListener("install", (event) => {
     event.waitUntil(
         (async () => {
             const cache = await caches.open(CACHE);
-            for (const path of STATIC_ASSETS) {
-                const response = await fetch(path, {
-                    credentials: "omit",
-                    cache: "reload",
-                });
-                if (
-                    !response.ok ||
-                    (path !== "/offline.html" &&
-                        (response.headers.get("content-type") || "").includes(
-                            "text/html",
-                        ))
-                ) {
-                    throw new Error("Static asset unavailable");
+            try {
+                for (let index = 0; index < STATIC_ASSETS.length; index += 6) {
+                    const batch = STATIC_ASSETS.slice(index, index + 6);
+                    const results = await Promise.allSettled(
+                        batch.map(async (path) => {
+                            const response = await fetch(path, {
+                                credentials: "omit",
+                                cache: "reload",
+                                redirect: "error",
+                            });
+                            if (
+                                !response.ok ||
+                                (path !== "/offline.html" &&
+                                    (
+                                        response.headers.get("content-type") ||
+                                        ""
+                                    ).includes("text/html"))
+                            )
+                                throw new Error("Static asset unavailable");
+                            await cache.put(path, response);
+                        }),
+                    );
+                    const failure = results.find(
+                        (result) => result.status === "rejected",
+                    );
+                    if (failure) throw failure.reason;
                 }
-                await cache.put(path, response);
+            } catch (error) {
+                await caches.delete(CACHE);
+                throw error;
             }
         })(),
     );

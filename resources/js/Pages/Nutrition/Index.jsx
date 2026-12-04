@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { Camera, Plus, Utensils } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
     PageHeader,
 } from "../../Components/UI";
 import { coachingJson } from "../../Features/CoachingUI";
+import { pwaSnapshot, subscribePwa } from "../../Features/Notifications/pwa";
 
 const macros = [
     ["protein_g", "Protein"],
@@ -33,6 +34,7 @@ function FoodForm({ entry, preset, meal, date, meals, scanConfigured, close }) {
     const [scanError, setScanError] = useState("");
     const [serving, setServing] = useState(null);
     const { today } = usePage().props;
+    const { online } = useSyncExternalStore(subscribePwa, pwaSnapshot);
 
     async function scan() {
         setScanning(true);
@@ -89,7 +91,7 @@ function FoodForm({ entry, preset, meal, date, meals, scanConfigured, close }) {
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (!scanning)
+                    if (online && !scanning)
                         form.submit(
                             entry ? "put" : "post",
                             `/nutrition${entry ? `/${entry.id}` : ""}?date=${date}`,
@@ -145,7 +147,7 @@ function FoodForm({ entry, preset, meal, date, meals, scanConfigured, close }) {
                                 <Button
                                     type="button"
                                     variant="secondary"
-                                    disabled={!photo || scanning}
+                                    disabled={!online || !photo || scanning}
                                     onClick={scan}
                                 >
                                     {scanning
@@ -254,13 +256,19 @@ function FoodForm({ entry, preset, meal, date, meals, scanConfigured, close }) {
                         ))}
                     </div>
                 </fieldset>
+                {!online && (
+                    <p className="field-hint" role="status">
+                        You’re offline. Keep this form open and reconnect to
+                        save or scan a label.
+                    </p>
+                )}
                 <div className="form-actions">
                     <Button type="button" variant="secondary" onClick={close}>
                         Cancel
                     </Button>
                     <Button
                         type="submit"
-                        disabled={scanning || form.processing}
+                        disabled={!online || scanning || form.processing}
                     >
                         {meal ? "Save meal" : "Save food"}
                     </Button>

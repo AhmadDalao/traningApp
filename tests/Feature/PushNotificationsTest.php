@@ -334,7 +334,8 @@ class PushNotificationsTest extends TestCase
     {
         $manifest = json_decode(file_get_contents(public_path('manifest.webmanifest')), true);
         $this->assertSame('/', $manifest['scope']);
-        $this->assertSame('/dashboard', $manifest['start_url']);
+        $this->assertSame('/app', $manifest['start_url']);
+        $this->assertSame(['/nutrition?add=1', '/calendar'], array_column($manifest['shortcuts'], 'url'));
         foreach ($manifest['icons'] as $icon) {
             $this->assertFileExists(public_path($icon['src']));
         }
@@ -342,6 +343,16 @@ class PushNotificationsTest extends TestCase
         $this->assertStringContainsString('STATIC_ASSETS', $worker->getContent());
         $this->get('/login')->assertHeader('Cache-Control', 'no-store, private');
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    public function test_installed_launch_preserves_workspace_and_requires_login(): void
+    {
+        $this->get('/app')->assertRedirect('/login');
+        $this->actingAs(User::factory()->create())->withSession(['workspace' => 'coach'])->get('/app')->assertRedirect('/dashboard');
+        $coach = User::factory()->create(['account_type' => 'coach']);
+        $coach->coachProfile()->create(['display_name' => 'Coach']);
+        $this->actingAs($coach)->get('/app')->assertRedirect('/coach');
+        $this->withSession(['workspace' => 'personal'])->get('/app')->assertRedirect('/dashboard');
     }
 
     public function test_disabled_transport_is_a_safe_command_noop(): void

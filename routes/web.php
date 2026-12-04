@@ -28,6 +28,7 @@ use App\Http\Controllers\TrainingDayController;
 use App\Http\Controllers\TrainingHistoryController;
 use App\Http\Controllers\TrainingPlanController;
 use App\Http\Middleware\CoachWorkspace;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/sw.js', [PwaController::class, 'worker']);
@@ -67,6 +68,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
     Route::post('/recommendations', [RecommendationController::class, 'store'])->name('recommendations.store');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/app', function (Request $request) {
+        return redirect($request->user()->isCoach() && $request->session()->get('workspace', 'coach') === 'coach'
+            ? '/coach' : '/dashboard');
+    });
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/nutrition', [NutritionController::class, 'index'])->name('nutrition.index');
     Route::post('/nutrition', [NutritionController::class, 'store']);

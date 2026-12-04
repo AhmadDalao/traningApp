@@ -2989,7 +2989,9 @@
 .compact-install .notification-title > svg {
     display: none;
 }
-.compact-install .install-card-copy > p {
+.compact-install
+    .install-card-copy
+    > p:not(.notification-help):not([role="status"]) {
     display: none;
 }
 .install-benefits {

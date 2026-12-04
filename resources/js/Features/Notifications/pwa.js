@@ -2,6 +2,7 @@ import { router } from "@inertiajs/react";
 
 let state = {
     online: navigator.onLine,
+    installed: standalone(),
     waiting: null,
     installPrompt: null,
     registration: null,
@@ -29,7 +30,7 @@ export function startPwa() {
         change({ installPrompt: event });
     });
     window.addEventListener("appinstalled", () =>
-        change({ installPrompt: null }),
+        change({ installPrompt: null, installed: true }),
     );
     router.on("before", (event) => {
         if (!navigator.onLine) {
@@ -55,16 +56,21 @@ export function startPwa() {
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
         .then((registration) => {
             change({ registration, waiting: registration.waiting });
-            registration.addEventListener("updatefound", () => {
+            const watchUpdate = () => {
                 const worker = registration.installing;
-                worker?.addEventListener("statechange", () => {
+                if (!worker) return;
+                const syncWaiting = () => {
                     if (
                         worker.state === "installed" &&
                         navigator.serviceWorker.controller
                     )
-                        change({ waiting: registration.waiting });
-                });
-            });
+                        change({ waiting: worker });
+                };
+                worker.addEventListener("statechange", syncWaiting);
+                syncWaiting();
+            };
+            registration.addEventListener("updatefound", watchUpdate);
+            watchUpdate();
             // Browser revisits check naturally; visibility checks do not interrupt or reload.
             document.addEventListener("visibilitychange", () => {
                 if (document.visibilityState === "visible" && navigator.onLine)
@@ -73,12 +79,20 @@ export function startPwa() {
         })
         .catch(() => change({ registrationError: true }));
 }
+export async function promptInstall() {
+    const prompt = state.installPrompt;
+    if (!prompt) return null;
+    change({ installPrompt: null });
+    await prompt.prompt();
+    return (await prompt.userChoice).outcome;
+}
 export function activateUpdate() {
     if (!state.waiting || !navigator.onLine) return;
     reloadRequested = true;
     // Another tab may already have activated this worker. This tab still reloads
     // only when its own user chooses the update action.
-    if (state.waiting.state === "activated") window.location.reload();
+    if (navigator.serviceWorker.controller === state.waiting)
+        window.location.reload();
     else state.waiting.postMessage({ type: "ACTIVATE_UPDATE" });
 }
 export function standalone() {
